@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142a35">
+<title>GroundTruth — Infrastructure Observations</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#142a35;--muted:#647780;--line:#dce5e8;--paper:#f4f7f7;--white:#fff;--teal:#147d78;--teal2:#e3f2f0;--gold:#d99b36}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{height:64px;background:var(--ink);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:1000}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}.mark{width:30px;height:30px;border:2px solid #7ed0c4;border-radius:50%;display:grid;place-items:center;color:#7ed0c4;font-size:17px}
+.brand small{display:block;font-size:9px;font-weight:500;letter-spacing:.18em;color:#b8c9ce;margin-top:-3px}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:14px}
+.primary{background:var(--teal);color:white}.outline{background:transparent;color:white;border:1px solid #6d858e}.soft{background:var(--teal2);color:var(--teal)}.plain{background:white;border:1px solid var(--line);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px 18px 50px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:8px 0 18px}.eyebrow{color:var(--teal);font-weight:800;font-size:11px;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:5px 0 7px}.sub{color:var(--muted);margin:0;max-width:650px}.demo{font-size:11px;background:#fff4dc;color:#80540f;padding:7px 10px;border-radius:20px;white-space:nowrap}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.toolbar input,.toolbar select,.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:white;color:var(--ink);font:inherit}.toolbar input{flex:1;min-width:170px}.toolbar select{min-width:145px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr);gap:14px}.panel{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}.panel-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head strong{font-size:14px}.panel-head span{font-size:12px;color:var(--muted)}#map{height:570px;background:#e6eeee}.side{display:flex;flex-direction:column;min-height:570px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}.stat{background:#f5f8f8;border-radius:10px;padding:11px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
+.list{padding:4px 12px 12px;overflow:auto;max-height:440px}.item{padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}.item:last-child{border-bottom:0}.item:hover{background:#f8fbfb}.itemtop{display:flex;justify-content:space-between;gap:8px}.item h3{font-size:14px;margin:0 0 4px}.item p{font-size:12px;color:var(--muted);margin:0}.pill{font-size:10px;font-weight:800;padding:4px 7px;border-radius:20px;background:#fff3df;color:#815a1a;white-space:nowrap;height:max-content}.pill.verified{background:#e5f3ec;color:#28734c}.pill.review{background:#eaf0f5;color:#47677b}
+.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
+.note{margin-top:14px;padding:12px 14px;border-radius:10px;background:#edf3f4;color:#52666e;font-size:12px}
+.modalback{position:fixed;inset:0;background:#07151dcc;display:none;align-items:center;justify-content:center;padding:16px;z-index:2000}.modalback.show{display:flex}.modal{background:white;border-radius:16px;width:min(540px,100%);max-height:90vh;overflow:auto;padding:20px}.modal h2{margin:0 0 5px;font-size:22px}.modal .hint{color:var(--muted);font-size:13px;margin:0 0 16px}.field{display:flex;flex-direction:column;gap:5px;margin:12px 0}.field label{font-size:12px;font-weight:750}.field textarea{min-height:85px;resize:vertical}.field input[type=file]{padding:9px}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.close{float:right;background:#f0f4f5;padding:6px 10px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:11px 16px;border-radius:10px;display:none;z-index:3000;max-width:90%;font-size:13px}
+footer{text-align:center;color:#83939a;font-size:11px;padding:22px}
+@media(max-width:760px){header{padding:0 13px}.brand{font-size:14px}.header-actions .outline{display:none}main{padding:16px 12px 35px}.intro{display:block}.demo{display:inline-block;margin-top:10px}.layout{grid-template-columns:1fr}#map{height:420px}.side{min-height:0}.list{max-height:340px}.toolbar select{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="mark">G</div><div>GROUNDTRUTH<small>INFRASTRUCTURE OBSERVATIONS</small></div></div>
+  <div class="header-actions" style="display:flex;gap:8px"><button class="outline" onclick="showInfo()">About</button><button class="primary" onclick="openReport()">＋ Report an issue</button></div>
+</header>
+<main>
+  <section class="intro">
+    <div><div class="eyebrow">Public infrastructure map</div><h1>See what's happening on the ground.</h1><p class="sub">Explore infrastructure observations, document local conditions, and help build a clearer picture of the places we live.</p></div>
+    <div class="demo">EARLY DESIGN PROTOTYPE · SAMPLE DATA</div>
+  </section>
+  <div class="toolbar">
+    <input id="search" placeholder="Search location or observation…" oninput="renderList()">
+    <select id="category" onchange="renderAll()"><option value="">All categories</option><option>Roadway</option><option>Drainage & flooding</option><option>Signs & signals</option><option>Pedestrian safety</option><option>Utilities</option><option>Environmental</option></select>
+    <select id="status" onchange="renderAll()"><option value="">All statuses</option><option>Reported</option><option>Under review</option><option>Verified</option><option>Resolved</option></select>
+  </div>
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-head"><strong>Observation map</strong><span id="mapcount">Loading map…</span></div>
+      <div id="map"></div>
+    </div>
+    <aside class="panel side">
+      <div class="panel-head"><strong>Observation overview</strong><span>North Florida pilot</span></div>
+      <div class="stats">
+        <div class="stat"><b id="total">6</b><span>Sample observations</span></div>
+        <div class="stat"><b id="open">5</b><span>Open reports</span></div>
+        <div class="stat"><b id="verified">2</b><span>Verified</span></div>
+        <div class="stat"><b>2</b><span>Counties in pilot area</span></div>
+      </div>
+      <div class="panel-head"><strong>Recent observations</strong><span id="listcount"></span></div>
+      <div class="list" id="list"></div>
+    </aside>
+  </section>
+  <div class="note"><strong>Prototype notice:</strong> This preview uses illustrative sample observations. Reports submitted here stay in this browser session only. Accounts, identity verification, permanent storage, official agency routing, and live moderation are not connected yet. No sample item represents a confirmed real-world defect.</div>
+</main>
+<footer>GROUNDTRUTH · Infrastructure intelligence starts on the ground.</footer>
+
+<div class="modalback" id="reportModal" onclick="if(event.target===this)closeReport()">
+ <div class="modal">
+  <button class="close" onclick="closeReport()">✕</button>
+  <div class="eyebrow">Contribute an observation</div><h2>Report an infrastructure condition</h2>
+  <p class="hint">In the live product, submitting requires a verified account. This prototype lets you preview the reporting workflow.</p>
+  <form id="reportForm">
+   <div class="field"><label for="title">Short title *</label><input id="title" required maxlength="90" placeholder="e.g. Standing water at road shoulder"></div>
+   <div class="field"><label for="cat">Category *</label><select id="cat" required><option value="">Choose a category</option><option>Roadway</option><option>Drainage & flooding</option><option>Signs & signals</option><option>Pedestrian safety</option><option>Utilities</option><option>Environmental</option></select></div>
+   <div class="field"><label for="desc">What did you observe? *</label><textarea id="desc" required maxlength="1200" placeholder="Describe the condition. Avoid including personal or sensitive information."></textarea></div>
+   <div class="field"><label for="place">Location or nearest intersection *</label><input id="place" required placeholder="Street, nearby landmark, or area"></div>
+   <div class="field"><label for="photo">Photograph (optional in prototype)</label><input id="photo" type="file" accept="image/*"></div>
+   <div class="field"><label><input id="gps" type="checkbox" style="width:auto"> Use my current device location</label></div>
+   <div class="actions"><button type="button" class="plain" onclick="closeReport()">Cancel</button><button type="submit" class="primary">Add demo observation</button></div>
+  </form>
+ </div>
+</div>
+<div class="modalback" id="infoModal" onclick="if(event.target===this)this.classList.remove('show')">
+ <div class="modal"><button class="close" onclick="document.getElementById('infoModal').classList.remove('show')">✕</button><div class="eyebrow">About GroundTruth</div><h2>Infrastructure intelligence starts on the ground.</h2><p>GroundTruth is being designed as a public platform for collecting, organizing, and understanding infrastructure observations. Anyone will be able to browse public information. Verified accounts will be required to submit observations.</p><p><strong>Important:</strong> A submitted observation is not automatically an engineering finding, official complaint, or agency work order. Verification and resolution are separate, clearly labeled steps.</p></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const observations=[
+{id:"GT-DEMO-001",title:"Standing water near roadway shoulder",category:"Drainage & flooding",place:"Lake City, FL",lat:30.1897,lng:-82.6393,status:"Reported",date:"Sample record"},
+{id:"GT-DEMO-002",title:"Pavement surface deterioration",category:"Roadway",place:"Lake City, FL",lat:30.1762,lng:-82.6215,status:"Verified",date:"Sample record"},
+{id:"GT-DEMO-003",title:"Damaged traffic sign",category:"Signs & signals",place:"Live Oak, FL",lat:30.2949,lng:-82.9840,status:"Under review",date:"Sample record"},
+{id:"GT-DEMO-004",title:"Blocked drainage inlet",category:"Drainage & flooding",place:"Live Oak, FL",lat:30.2790,lng:-82.9970,status:"Reported",date:"Sample record"},
+{id:"GT-DEMO-005",title:"Sidewalk trip hazard",category:"Pedestrian safety",place:"Lake City, FL",lat:30.1918,lng:-82.6351,status:"Resolved",date:"Sample record"},
+{id:"GT-DEMO-006",title:"Roadside erosion observation",category:"Environmental",place:"Suwannee County, FL",lat:30.2250,lng:-82.8500,status:"Verified",date:"Sample record"}
+];
+let map,markers=[];
+function initMap(){
+ map=L.map('map').setView([30.235,-82.80],10);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ renderAll();
+}
+function filtered(){
+ const q=document.getElementById('search').value.toLowerCase(),c=document.getElementById('category').value,s=document.getElementById('status').value;
+ return observations.filter(o=>(!c||o.category===c)&&(!s||o.status===s)&&(!q||(o.title+' '+o.place+' '+o.category+' '+o.id).toLowerCase().includes(q)));
+}
+function renderAll(){renderList();renderMarkers()}
+function renderList(){
+ const data=filtered();document.getElementById('listcount').textContent=data.length+' shown';
+ document.getElementById('list').innerHTML=data.length?data.slice().reverse().map(o=>`<div class="item" onclick="focusObservation('${o.id}')"><div class="itemtop"><div><h3>${esc(o.title)}</h3><p>${esc(o.category)} · ${esc(o.place)}</p></div><span class="pill ${o.status==='Verified'?'verified':o.status==='Under review'?'review':''}">${esc(o.status)}</span></div><p style="margin-top:6px">${esc(o.id)} · ${esc(o.date)}</p></div>`).join(''):'<div class="empty">No observations match these filters.</div>';
+ document.getElementById('total').textContent=observations.length;document.getElementById('open').textContent=observations.filter(o=>o.status!=='Resolved').length;document.getElementById('verified').textContent=observations.filter(o=>o.status==='Verified').length;
+}
+function renderMarkers(){
+ if(!map)return;markers.forEach(m=>map.removeLayer(m));markers=[];
+ const data=filtered();data.forEach(o=>{const color=o.status==='Verified'?'#25815d':o.status==='Resolved'?'#75868c':'#d99b36';const m=L.circleMarker([o.lat,o.lng],{radius:8,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map).bindPopup(`<strong>${esc(o.title)}</strong><br>${esc(o.category)}<br>${esc(o.place)}<br><small>${esc(o.id)} · ${esc(o.status)}</small>`);markers.push(m)});
+ document.getElementById('mapcount').textContent=data.length+' observations shown';
+}
+function focusObservation(id){const o=observations.find(x=>x.id===id);if(o){map.setView([o.lat,o.lng],15);const m=markers.find(x=>x.getLatLng().lat===o.lat&&x.getLatLng().lng===o.lng);if(m)m.openPopup()}}
+function openReport(){document.getElementById('reportModal').classList.add('show')}
+function closeReport(){document.getElementById('reportModal').classList.remove('show')}
+function showInfo(){document.getElementById('infoModal').classList.add('show')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('reportForm').addEventListener('submit',async e=>{
+ e.preventDefault();let lat=30.1897,lng=-82.6393;
+ if(document.getElementById('gps').checked&&navigator.geolocation){try{const p=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:7000}));lat=p.coords.latitude;lng=p.coords.longitude}catch(err){toast('Could not access location. Using approximate demo coordinates.')}}
+ const o={id:'GT-DEMO-'+String(observations.length+1).padStart(3,'0'),title:document.getElementById('title').value,category:document.getElementById('cat').value,place:document.getElementById('place').value,lat,lng,status:'Reported',date:'Added in this session'};
+ observations.push(o);e.target.reset();closeReport();renderAll();map.setView([lat,lng],13);toast('Demo observation added. It is not saved to a server.'); 
+});
+if(window.L)initMap();else document.getElementById('map').innerHTML='<div class="empty">The map needs an internet connection to load.</div>';
+</script>
+</body>
+</html>
